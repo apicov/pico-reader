@@ -67,13 +67,22 @@ def split_chapters(html: str, fallback_title: str) -> list[tuple[str, str]]:
             for i, p in enumerate(parts)]
 
 
+def widget_sources(html: str) -> list[str]:
+    """The HTML files of the interactive figures, `<figure class="widget" data-src="…">` (docs/20)."""
+    soup = BeautifulSoup(html, "html.parser")
+    return [f["data-src"] for f in soup.select("figure.widget[data-src]") if f["data-src"]]
+
+
 def build_bundle(md_file: Path, out_zip: Path, title: str, author: str, language: str) -> dict:
     html = to_html(md_file)
     chapters = split_chapters(html, title)
-    images = set()
+    images, widgets = set(), set()
     for src in re.findall(r'<img[^>]+src="([^"]+)"', html):
         if not src.startswith(("data:", "http:", "https:", "//")):
             images.add(posixpath.normpath(src))
+    for src in widget_sources(html):
+        if not src.startswith(("data:", "http:", "https:", "//")):
+            widgets.add(posixpath.normpath(src))
     # chapters sit next to the .md file in the bundle, so image paths stay as written
     with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
         meta = {"format": 1, "title": title, "author": author, "language": language,
@@ -81,13 +90,16 @@ def build_bundle(md_file: Path, out_zip: Path, title: str, author: str, language
         z.writestr("book.json", json.dumps(meta, ensure_ascii=False, indent=1))
         for i, (_, body) in enumerate(chapters):
             z.writestr(f"ch{i:03d}.html", body)
-        for rel in sorted(images):
+        for rel, kind in [*((r, "image") for r in sorted(images)), *((r, "interactive figure") for r in sorted(widgets))]:
             path = (md_file.parent / rel).resolve()
             if path.is_file() and md_file.parent.resolve() in path.parents:
-                z.write(path, rel, compress_type=zipfile.ZIP_STORED)
+                z.write(path, rel, compress_type=zipfile.ZIP_STORED if kind == "image" else zipfile.ZIP_DEFLATED)
             else:
-                print(f"  warning: missing image {rel}")
-    return {"chapters": len(chapters), "images": len(images)}
+                print(f"  warning: missing {kind} {rel}")
+    result = {"chapters": len(chapters), "images": len(images)}
+    if widgets:
+        result["widgets"] = len(widgets)
+    return result
 
 
 def marker_to_markdown(pdf: Path, workdir: Path) -> Path:

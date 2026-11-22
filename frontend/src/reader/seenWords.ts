@@ -4,7 +4,7 @@
 function seenMatches(root: HTMLElement, words: Set<string>): { node: Text; spans: [number, number][] }[] {
   if (!words.size) return [];
   const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.parentElement?.closest('code, pre, .katex, .math, math, mjx-container, script, style, .seen')
+    acceptNode: (n) => (n.parentElement?.closest('code, pre, .katex, .math, math, mjx-container, script, style, .seen, .widget-frame')
       ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
   const out: { node: Text; spans: [number, number][] }[] = [];

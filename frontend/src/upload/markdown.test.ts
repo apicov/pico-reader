@@ -1,5 +1,5 @@
 import { unzipSync } from 'fflate';
-import { buildReflowBundle, cleanMarker, linkAcrossChapters, markdownToHtml, splitChapters } from './markdown';
+import { buildReflowBundle, cleanMarker, linkAcrossChapters, markdownToHtml, splitChapters, widgetSources } from './markdown';
 
 const para = (n: number, word = 'Text') => Array.from({ length: n }, (_, i) => `${word} ${i} `.repeat(30)).join('\n\n');
 
@@ -84,5 +84,20 @@ describe('markdown → reflow', () => {
     expect(meta.chapters.slice(1).every((c: { part: string }) => c.part === 'Main')).toBe(true);
     expect(new TextDecoder().decode(files['ch000.html'])).toMatch(/href="ch00\d\.html#s2"/);
     expect(files['_page_7_Figure_1.jpeg']).toBeUndefined(); // not used by the text
+  });
+
+  it('packs the HTML files of interactive figures and reports missing ones', async () => {
+    const md = '# Eins\n\nText.\n\n<figure class="widget" data-src="widgets/gen.html" data-height="420">\n'
+      + '<figcaption>Heat creating pairs</figcaption>\n</figure>\n\n'
+      + '<figure class="widget" data-src="widgets/gone.html">\n<figcaption>Gone</figcaption>\n</figure>\n';
+    const html = markdownToHtml(md);
+    expect(widgetSources(html)).toEqual(['widgets/gen.html', 'widgets/gone.html']);
+    const files = new Map<string, Blob>([['widgets/gen.html', new Blob(['<canvas></canvas><script>draw()</script>'])]]);
+    const bundle = await buildReflowBundle(md, files, { title: 'Buch', author: 'A', language: 'en' });
+    expect(bundle.widgets).toBe(1);
+    expect(bundle.missing).toEqual(['widgets/gone.html']);
+    const zip = unzipSync(new Uint8Array(await bundle.zip.arrayBuffer()));
+    expect(new TextDecoder().decode(zip['widgets/gen.html'])).toContain('draw()');
+    expect(new TextDecoder().decode(zip['ch000.html'])).toContain('data-src="widgets/gen.html"');
   });
 });

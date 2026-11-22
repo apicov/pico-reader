@@ -55,7 +55,7 @@ async function readMeta(source: BookSource): Promise<Pick<Item, 'title' | 'autho
   const fromName = nameToMeta(source.file.name);
   if (source.kind === 'markdown') {
     const text = await source.file.text();
-    const images = new Set(source.images.values()).size;
+    const images = [...new Set(source.images.values())].filter((f) => !/\.html?$/i.test(f.name)).length;
     return { ...fromName, title: fromName.title || /^#\s+(.+)$/m.exec(text)?.[1]?.trim() || 'Untitled',
              language: guessLanguage(text), cover: markerCover(source.images),
              note: `Markdown · ${(source.file.size / 1e6).toFixed(1)} MB · ${images} image${images === 1 ? '' : 's'}` };
@@ -74,7 +74,7 @@ async function filesOf(item: Item): Promise<{ files: Partial<Record<Kind, { blob
     const bundle = await buildReflowBundle(await item.source.file.text(), item.source.images,
       { title: item.title.trim(), author: item.author.trim(), language: item.language });
     files.reflow = { blob: bundle.zip, type: 'application/zip' };
-    note = `${bundle.chapters} chapters, ${bundle.images} images${bundle.missing.length ? ` — missing: ${bundle.missing.slice(0, 5).join(', ')}` : ''}`;
+    note = `${bundle.chapters} chapters, ${bundle.images} images${bundle.widgets ? `, ${bundle.widgets} interactive figures` : ''}${bundle.missing.length ? ` — missing: ${bundle.missing.slice(0, 5).join(', ')}` : ''}`;
   } else {
     files[item.source.kind] = { blob: item.source.file, type: item.source.kind === 'epub' ? 'application/epub+zip' : 'application/pdf' };
   }
@@ -190,7 +190,7 @@ export default function UploadPage() {
         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
           <Button variant="outlined" component="label" startIcon={<UploadFileIcon />} disabled={!online || sending}>
             Choose files
-            <input hidden type="file" multiple accept=".pdf,.epub,.md,.markdown,image/*"
+            <input hidden type="file" multiple accept=".pdf,.epub,.md,.markdown,image/*,.html,.htm"
               onChange={(e) => { if (e.target.files) void add(pickedFiles(e.target.files)); e.target.value = ''; }} />
           </Button>
           <Button variant="outlined" component="label" startIcon={<FolderOpenIcon />} disabled={!online || sending}>

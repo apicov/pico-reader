@@ -15,7 +15,8 @@ export interface BookSource {
   images: Map<string, File>;
 }
 
-const IMAGE = /\.(jpe?g|png|gif|webp|svg)$/i;
+/** Besides pictures, a Markdown book takes the HTML files of its interactive figures (docs/20) */
+const COMPANION = /\.(jpe?g|png|gif|webp|svg|html?)$/i;
 const MARKDOWN = /\.(md|markdown)$/i;
 
 const dirOf = (path: string) => path.split('/').slice(0, -1).join('/');
@@ -39,7 +40,7 @@ export function groupBooks(chosen: Picked[]): BookSource[] {
     const named = mds.filter((m) => dir && stemOf(m.path) === nameOf(dir));
     for (const md of named.length ? named : mds) {
       const images = new Map<string, File>();
-      const inside = picked.filter((f) => IMAGE.test(f.path) && (!dir || f.path.startsWith(`${dir}/`)));
+      const inside = picked.filter((f) => COMPANION.test(f.path) && (!dir || f.path.startsWith(`${dir}/`)));
       for (const f of inside) images.set(dir ? f.path.slice(dir.length + 1) : f.path, f.file);
       for (const f of inside) if (!images.has(nameOf(f.path))) images.set(nameOf(f.path), f.file);
       books.push({ key: md.path, kind: 'markdown', file: md.file, images });

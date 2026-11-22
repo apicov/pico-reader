@@ -50,7 +50,9 @@ Tests: `.venv/bin/pip install -r requirements-dev.txt && PYTHONPATH=. .venv/bin/
   `marker_single` on the PATH); `--reflow-from` takes Markdown you already have.
 - `add-markdown` (and the text versions) convert Markdown with pandoc (Quarto's, or a standalone pandoc):
   `$…$` and `$$…$$` math is kept for KaTeX, images next to the `.md` file are included, and the text is
-  split into chapters at its `#` headings (or `##`, or into even parts when it has none).
+  split into chapters at its `#` headings (or `##`, or into even parts when it has none). Interactive
+  figures (`<figure class="widget" data-src="widgets/x.html">`) take their HTML file along
+  ([docs/20](../docs/20-interactive-figures.md)).
 - `add-quarto` renders the book to HTML in a temporary copy (the book folder is never written to; frozen
   computations are reused) and packages it as a **reflow** book. `--pdf` adds a PDF of the same book as a
   second format, and its first page as the cover.
@@ -113,10 +115,12 @@ index.html           a chapter: an HTML fragment (no <html>/<head>)
 chapters/*.html      more chapters, in the order of book.json
 chapters/*_files/…   images, referenced by paths relative to the chapter file
 figures/…
+widgets/*.html       optional: interactive figures, <figure class="widget" data-src="…"> in a chapter (docs/20)
 book.css             optional: the book's own styles (book-dark.css only in dark themes)
 ```
 
-The app sanitizes chapter HTML (no scripts), typesets `<span class="math inline|display">` TeX with
+The app sanitizes chapter HTML (no scripts; interactive figures run their own HTML file in a sandboxed iframe
+with no network, once tapped: [docs/20](../docs/20-interactive-figures.md)), typesets `<span class="math inline|display">` TeX with
 KaTeX, and follows links between chapters. Links to local files (`file://`) are shown as plain text.
 
 From a Quarto book, each chapter is the content of the rendered page's `<main>`, without Quarto's

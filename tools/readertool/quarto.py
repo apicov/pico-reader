@@ -161,4 +161,8 @@ def _chapter(html: str, path: str) -> tuple[str, str, set[str]]:
         src = el.get("src", "")
         if src and not src.startswith(("data:", "http:", "https:", "//")):
             used.add(posixpath.normpath(posixpath.join(base, src)))
+    for el in main.select("figure.widget[data-src]"):  # interactive figures (docs/20)
+        src = el["data-src"]
+        if src and not src.startswith(("data:", "http:", "https:", "//")):
+            used.add(posixpath.normpath(posixpath.join(base, src)))
     return main.decode_contents(), title, used

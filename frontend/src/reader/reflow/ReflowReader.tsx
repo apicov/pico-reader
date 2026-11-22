@@ -15,6 +15,7 @@ import type { ViewedImage } from '@/components/ImageViewer';
 import { useThrottledScroll } from '../useThrottledScroll';
 import { markSeenWords } from '../seenWords';
 import { scopeCss } from './scopeCss';
+import { mountWidgets, readTheme, sendTheme } from './widgets';
 
 const REPORT_EVERY_MS = 500;
 
@@ -91,14 +92,28 @@ export function ReflowReader({ bundle, target, onNavigate, onScroll, onSelection
     onNavigate(to);
   };
 
-  // Put the chapter in and typeset its math (once per chapter: images and math aren't redone for a new highlight)
+  // Put the chapter in and typeset its math (once per chapter: images and math aren't redone for a new highlight);
+  // interactive figures get their Start boxes (widgets.ts)
+  const darkRef = useRef(dark);
+  darkRef.current = dark;
   useLayoutEffect(() => {
     const content = contentRef.current;
-    if (!content) return;
+    if (!content) return undefined;
     content.innerHTML = html;
     renderMath(content);
     content.querySelectorAll<HTMLAnchorElement>('a[href^="file:"]').forEach((a) => a.classList.add('disabled-link'));
-  }, [html]);
+    const file = chapters[target.chapter].file;
+    return mountWidgets(content, {
+      load: (src) => bundle.text(resolvePath(file, src)),
+      theme: () => readTheme(content, darkRef.current),
+    });
+  }, [html]);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A new reading theme reaches the running figures
+  useEffect(() => {
+    const content = contentRef.current;
+    if (content) sendTheme(content, readTheme(content, dark));
+  }, [dark, style]);
 
   // Mark the highlights and the looked-up words, again when they change (the list is rebuilt on every sync:
   // only a real change counts)

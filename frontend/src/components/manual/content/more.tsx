@@ -122,6 +122,21 @@ export const adding: ManualChapter = {
       ),
     },
     {
+      id: 'interactive',
+      title: 'Interactive figures',
+      body: (
+        <>
+          <p>A Markdown book can hold figures that move: simulations, sliders, animated diagrams. Each is an HTML file
+            beside the Markdown, placed in the text with</p>
+          <pre><code>{'<figure class="widget" data-src="widgets/x.html" data-height="420">\n<figcaption>…</figcaption>\n</figure>'}</code></pre>
+          <p>Choose the book's folder (or the .md together with its .html files) and they're packed with it. In the
+            book, a figure waits behind <Ui>▶ Start the interactive figure</Ui>; the text around it reads as usual.</p>
+          <Callout kind="note">Figures run sealed off from the app and from the internet: they can't see your account or
+            send anything anywhere, and they only start when you tap them.</Callout>
+        </>
+      ),
+    },
+    {
       id: 'just-read',
       title: 'Just reading a file',
       body: (

@@ -14,7 +14,7 @@ function textIndex(root: HTMLElement): { text: string; pieces: Piece[]; map: num
   let text = '';
   let raw = 0;
   const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => ((n.parentElement?.closest('.katex, script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)),
+    acceptNode: (n) => ((n.parentElement?.closest('.katex, script, style, .widget-frame') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)),
   });
   let node: Text | null;
   while ((node = walker.nextNode() as Text | null)) {

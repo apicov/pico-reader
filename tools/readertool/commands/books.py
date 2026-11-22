@@ -86,7 +86,8 @@ def add_markdown(args) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         info = markdown.build_bundle(args.file, tmp / "reflow.zip", args.title, args.author, args.lang)
-        print(f"  {info['chapters']} chapters, {info['images']} images")
+        figures = f", {info['widgets']} interactive figures" if info.get("widgets") else ""
+        print(f"  {info['chapters']} chapters, {info['images']} images{figures}")
         files = {"reflow": (tmp / "reflow.zip", "application/zip")}
         _cover(args, files, None, tmp)
         book_id = _upload(args, args.title, args.author, args.lang, files)

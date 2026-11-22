@@ -52,3 +52,29 @@ def test_markdown_bundle_keeps_math_as_tex_and_images(tmp_path):
         first = z.read("ch000.html").decode()
         assert r'<span class="math inline">\(E = mc^2\)</span>' in first and "Größe" in first
         assert "img/a.png" in z.namelist()
+
+
+def test_quarto_chapter_takes_interactive_figures():
+    page = """<html><body><main id="quarto-document-content"><h1>Eins</h1>
+      <figure class="widget" data-src="widgets/gen.html" data-height="400"><figcaption>Pairs</figcaption></figure>
+      </main></body></html>"""
+    html, _, used = quarto._chapter(page, "chapters/01.html")
+    assert 'data-src="widgets/gen.html"' in html
+    assert used == {"chapters/widgets/gen.html"}
+
+
+@pytest.mark.skipif(not (shutil.which("pandoc") or shutil.which("quarto")), reason="needs pandoc")
+def test_markdown_bundle_packs_interactive_figures(tmp_path, capsys):
+    (tmp_path / "widgets").mkdir()
+    (tmp_path / "widgets" / "gen.html").write_text("<canvas></canvas><script>draw()</script>")
+    md = tmp_path / "book.md"
+    md.write_text('# Eins\n\nText.\n\n<figure class="widget" data-src="widgets/gen.html" data-height="400">\n'
+                  '<figcaption>Pairs</figcaption>\n</figure>\n\n'
+                  '<figure class="widget" data-src="widgets/gone.html">\n<figcaption>Gone</figcaption>\n</figure>\n',
+                  encoding="utf-8")
+    out = tmp_path / "b.zip"
+    assert markdown.build_bundle(md, out, "Buch", "A", "en") == {"chapters": 1, "images": 0, "widgets": 2}
+    with zipfile.ZipFile(out) as z:
+        assert z.read("widgets/gen.html").decode().startswith("<canvas>")
+        assert 'data-src="widgets/gen.html"' in z.read("ch000.html").decode()
+    assert "missing interactive figure widgets/gone.html" in capsys.readouterr().out

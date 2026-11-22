@@ -35,6 +35,11 @@ describe('chosen files → books', () => {
     expect([...book.images.keys()]).toEqual(['fig1.png', 'fig2.png']);
   });
 
+  it("a Markdown folder takes its interactive figures' HTML files too", () => {
+    const [book] = groupBooks([file('pn/pn.md'), file('pn/bands.svg'), file('pn/widgets/gen.html'), file('pn/notes.txt')]);
+    expect([...book.images.keys()].sort()).toEqual(['bands.svg', 'gen.html', 'widgets/gen.html']);
+  });
+
   it('several PDFs and EPUBs chosen at once are several books', () => {
     expect(groupBooks([file('a.pdf'), file('b.epub'), file('c.PDF')]).map((b) => b.kind)).toEqual(['pdf', 'epub', 'pdf']);
   });

@@ -44,6 +44,19 @@ describe('ReflowBundle', () => {
     expect(html).toMatch(/<img src="blob:/);
   });
 
+  it("keeps an interactive figure's placeholder, never its script", async () => {
+    const b = await ReflowBundle.open(bundleBlob({
+      'book.json': JSON.stringify(META),
+      'index.html': '<figure class="widget" data-src="widgets/gen.html" data-height="420"><figcaption>Pairs</figcaption>'
+        + '</figure><script>parent.steal()</script>',
+      'widgets/gen.html': '<script>draw()</script>',
+    }));
+    const html = b.chapterHtml(0);
+    expect(html).toContain('<figure class="widget" data-src="widgets/gen.html" data-height="420">');
+    expect(html).not.toContain('<script');
+    expect(b.text('widgets/gen.html')).toBe('<script>draw()</script>'); // the file itself only ever runs sandboxed
+  });
+
   it('finds chapters by file', async () => {
     const b = await ReflowBundle.open(bundleBlob({ 'book.json': JSON.stringify(META) }));
     expect(b.chapterIndex('chapters/01.html')).toBe(1);

@@ -180,9 +180,16 @@ export function linkAcrossChapters(chapters: Chapter[], file: (i: number) => str
   }));
 }
 
-/** `images`: the files chosen with the Markdown, by their path relative to it (or just their name). */
+/** The files an interactive figure needs: `<figure class="widget" data-src="…">` (docs/20-interactive-figures.md). */
+export function widgetSources(html: string): string[] {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  return [...doc.querySelectorAll<HTMLElement>('figure.widget[data-src]')].map((f) => f.dataset.src ?? '').filter(Boolean);
+}
+
+/** `images`: the files chosen with the Markdown, by their path relative to it (or just their name): its pictures and
+ *  its interactive figures' HTML files. */
 export async function buildReflowBundle(md: string, images: Map<string, Blob>, meta: { title: string; author: string; language: string }):
-  Promise<{ zip: Blob; chapters: number; images: number; missing: string[] }> {
+  Promise<{ zip: Blob; chapters: number; images: number; widgets: number; missing: string[] }> {
   const html = markdownToHtml(cleanMarker(md));
   const chapters = splitChapters(html, meta.title);
   const file = (i: number) => `ch${String(i).padStart(3, '0')}.html`;
@@ -192,15 +199,21 @@ export async function buildReflowBundle(md: string, images: Map<string, Blob>, m
   };
   linkAcrossChapters(chapters, file).forEach((h, i) => { files[file(i)] = strToU8(h); });
   const missing: string[] = [];
-  let added = 0;
-  for (const src of new Set([...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]))) {
-    if (/^(data:|https?:|\/\/)/.test(src)) continue;
-    const path = decodeURIComponent(src).replace(/^\.\//, '');
-    const blob = images.get(path) ?? images.get(path.split('/').pop()!);
-    if (!blob) { missing.push(path); continue; }
-    files[path] = new Uint8Array(await blob.arrayBuffer());
-    added++;
-  }
+  const pack = async (srcs: Iterable<string>) => {
+    let added = 0;
+    for (const src of new Set(srcs)) {
+      if (/^(data:|https?:|\/\/)/.test(src)) continue;
+      const path = decodeURIComponent(src).replace(/^\.\//, '');
+      const blob = images.get(path) ?? images.get(path.split('/').pop()!);
+      if (!blob) { missing.push(path); continue; }
+      files[path] = new Uint8Array(await blob.arrayBuffer());
+      added++;
+    }
+    return added;
+  };
+  const added = await pack([...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]));
+  const widgets = await pack(widgetSources(html));
   const zipped = zipSync(files, { level: 6 });
-  return { zip: new Blob([zipped as BlobPart], { type: 'application/zip' }), chapters: chapters.length, images: added, missing };
+  return { zip: new Blob([zipped as BlobPart], { type: 'application/zip' }), chapters: chapters.length, images: added,
+           widgets, missing };
 }
