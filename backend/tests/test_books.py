@@ -35,11 +35,13 @@ def test_history_keeps_who_and_when_even_after_deletion(client, auth_headers, ad
     book_id = upload_epub(client, auth_headers)
     run_queue()
     assert client.delete(f"/api/books/{book_id}", headers=auth_headers).status_code == 204
-    mine = client.get("/api/books/history", headers=auth_headers).json()
+    mine = client.get("/api/books/history", headers=auth_headers).json()["events"]
     assert [(e["action"], e["actor"]) for e in mine] == [("deleted", "me@example.com"), ("uploaded", "me@example.com")]
     assert mine[0]["title"] == "Kleines Buch" and mine[0]["created_at"]
-    everything = client.get("/api/books/history", headers=admin_headers).json()
+    everything = client.get("/api/books/history", headers=admin_headers).json()["events"]
     assert {e["action"] for e in everything} == {"uploaded", "indexed", "deleted"}  # admins also see the indexer
+    page = client.get("/api/books/history?limit=1&offset=1", headers=auth_headers).json()
+    assert [e["action"] for e in page["events"]] == ["uploaded"] and page["total"] == 2
 
 
 def test_only_the_uploader_or_an_admin_may_change_a_book(client, auth_headers, admin_headers, sent_codes, bucket):
@@ -71,7 +73,7 @@ def test_a_failing_job_is_retried_then_failed(client, auth_headers, bucket):
     assert job["status"] == "failed" and job["error"]
     with get_engine().connect() as c:
         assert c.execute(text("SELECT attempts FROM index_jobs")).scalar() == indexer.MAX_ATTEMPTS
-    actions = [e["action"] for e in client.get("/api/books/history", headers=auth_headers).json()]
+    actions = [e["action"] for e in client.get("/api/books/history", headers=auth_headers).json()["events"]]
     assert actions == ["uploaded"]  # failures are the indexer's: visible to admins
     assert book_id
 

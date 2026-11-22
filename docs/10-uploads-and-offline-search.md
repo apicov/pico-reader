@@ -42,7 +42,9 @@ it.
 
 **History:** `book_events` keeps who did what and when: uploaded, files changed, deleted, reindexed, indexed,
 index failed. Entries stay after the book is gone.
-- Readers see their own entries on the Upload page; admins see everyone's.
+- Readers see their own entries on the Upload page; admins see everyone's. The page shows 20 at a time, newest first,
+  with page buttons below; `GET /api/books/history` takes `limit` (default 20, at most 300) and `offset` and returns
+  `{events, total}`.
 - Admins can also list it with `python -m app.cli history` (see [04](04-backend.md)).
 
 ## The indexing queue

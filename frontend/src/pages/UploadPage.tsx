@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Checkbox, Collapse, IconButton, LinearProgress, List, ListItem, ListItemText,
-  MenuItem, Stack, TextField, Typography } from '@mui/material';
+  MenuItem, Pagination, Stack, TextField, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
@@ -40,6 +40,8 @@ interface Item {
 }
 
 interface HistoryEvent { id: number; book_id: string; title: string; action: string; actor: string; created_at: string }
+
+const HISTORY_PAGE = 20;
 
 const ACTIONS: Record<string, string> = {
   uploaded: 'added', files_changed: 'changed files of', deleted: 'deleted', reindexed: 'asked to index again',
@@ -93,6 +95,8 @@ export default function UploadPage() {
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [history, setHistory] = useState<HistoryEvent[]>([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const itemsRef = useRef(items);
   itemsRef.current = items;
   useEffect(() => { void loadCategories().then(setTree); }, []);
@@ -100,9 +104,15 @@ export default function UploadPage() {
   const mine = (library?.books ?? []).filter((b) => b.can_change);
   const doneCount = items.filter((i) => i.status === 'done').length;
 
+  useEffect(() => { setPage(1); }, [doneCount]); // a book just added: show the newest events
   useEffect(() => {
-    if (online) void api<HistoryEvent[]>('/api/books/history?days=90').then(setHistory).catch(() => undefined);
-  }, [online, doneCount]);
+    if (!online) return;
+    let current = true; // a newer request (another page) replaces this one's answer
+    void api<{ events: HistoryEvent[]; total: number }>(
+      `/api/books/history?days=90&limit=${HISTORY_PAGE}&offset=${(page - 1) * HISTORY_PAGE}`)
+      .then((r) => { if (current) { setHistory(r.events); setHistoryTotal(r.total); } }).catch(() => undefined);
+    return () => { current = false; };
+  }, [online, doneCount, page]);
 
   const change = (key: string, patch: Partial<Item>) =>
     setItems((list) => list.map((i) => (i.source.key === key ? { ...i, ...patch } : i)));
@@ -213,7 +223,7 @@ export default function UploadPage() {
           onOpen={() => item.bookId && navigate(readerPath(item.bookId))} />
       ))}
 
-      {history.length > 0 && (
+      {historyTotal > 0 && (
         <Box>
           <Typography variant="h6" sx={{ mt: 2 }}>History</Typography>
           <List dense>
@@ -224,6 +234,10 @@ export default function UploadPage() {
               </ListItem>
             ))}
           </List>
+          {historyTotal > HISTORY_PAGE && (
+            <Pagination size="small" count={Math.ceil(historyTotal / HISTORY_PAGE)} page={page}
+              onChange={(_, p) => setPage(p)} />
+          )}
         </Box>
       )}
     </Stack>

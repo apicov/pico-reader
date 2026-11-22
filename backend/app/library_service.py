@@ -24,13 +24,15 @@ def record(db: Session, book_id: str, title: str, action: str, actor: str, detai
                {"b": book_id, "t": title, "a": action, "w": actor, "d": json.dumps(details or {})})
 
 
-def history(db: Session, reader: Reader, days: int = 365, limit: int = 300) -> list[dict]:
-    """Admins see everything; readers see what they did."""
-    rows = db.execute(text("""
-        SELECT id, book_id, title, action, actor, details, created_at FROM book_events
-        WHERE created_at >= now() - make_interval(days => :d) AND (:admin OR actor = :e)
-        ORDER BY id DESC LIMIT :n"""), {"d": days, "admin": reader.is_admin, "e": reader.email, "n": limit})
-    return [dict(r._mapping) for r in rows]
+def history(db: Session, reader: Reader, days: int = 365, limit: int = 300, offset: int = 0) -> dict:
+    """Admins see everything; readers see what they did. One page of it, newest first, and how many there are."""
+    where = "WHERE created_at >= now() - make_interval(days => :d) AND (:admin OR actor = :e)"
+    params = {"d": days, "admin": reader.is_admin, "e": reader.email, "n": limit, "o": offset}
+    total = db.execute(text(f"SELECT count(*) FROM book_events {where}"), params).scalar_one()
+    rows = db.execute(text(f"""
+        SELECT id, book_id, title, action, actor, details, created_at FROM book_events {where}
+        ORDER BY id DESC LIMIT :n OFFSET :o"""), params)
+    return {"events": [dict(r._mapping) for r in rows], "total": total}
 
 
 # --- uploads ---

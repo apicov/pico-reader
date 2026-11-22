@@ -50,6 +50,11 @@ class HistoryEvent(BaseModel):
     created_at: datetime
 
 
+class HistoryPage(BaseModel):
+    events: list[HistoryEvent]
+    total: int
+
+
 class IndexJob(BaseModel):
     id: int
     book_id: str
@@ -114,9 +119,10 @@ def reindex(book_id: str, reader: Reader = Depends(get_current_reader), db: Sess
     return {"job": job}
 
 
-@router.get("/books/history", response_model=list[HistoryEvent])
-def history(days: int = Query(365, ge=1, le=3650), reader: Reader = Depends(get_current_reader), db: Session = Depends(get_db)):
-    return books.history(db, reader, days)
+@router.get("/books/history", response_model=HistoryPage)
+def history(days: int = Query(365, ge=1, le=3650), limit: int = Query(20, ge=1, le=300), offset: int = Query(0, ge=0),
+            reader: Reader = Depends(get_current_reader), db: Session = Depends(get_db)):
+    return books.history(db, reader, days, limit, offset)
 
 
 @router.get("/index-jobs", response_model=list[IndexJob], response_model_exclude_unset=True)
