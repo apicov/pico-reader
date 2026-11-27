@@ -63,3 +63,15 @@ def test_a_collection_groups_my_shelf_and_survives_a_reload(page, api, book_id):
     page.get_by_label(f"{TITLE}: shelf").click()
     page.get_by_role("menuitem", name="Remove from My shelf").click()
     until(lambda: api.get("/api/shelf/mine").json() == [], what="My shelf emptied")
+
+
+def test_download_saves_a_copy_of_the_book_file(page):
+    page.goto(WEB)
+    page.get_by_role("tab", name=re.compile("All books")).click()
+    page.get_by_label(f"{TITLE}: shelf").click()
+    with page.expect_download() as info:
+        page.get_by_role("menuitem", name="Download EPUB file").click()
+    download = info.value
+    assert download.suggested_filename == f"{TITLE}.epub"
+    with open(download.path(), "rb") as f:
+        assert f.read(4) == b"PK\x03\x04"  # the seeded EPUB (a zip)

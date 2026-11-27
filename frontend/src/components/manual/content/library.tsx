@@ -60,6 +60,7 @@ export const library: ManualChapter = {
             { label: 'Add to Currently reading / Read again', text: 'Put it in the Reading tab (again).' },
             { label: 'Mark as finished', text: 'Move it to Finished.' },
             { label: 'Remove from my lists', text: 'Take it out of Reading and Finished. The book stays in the library.' },
+            { label: 'Download PDF / EPUB / Text file', text: 'A copy of the book\'s file to keep: the browser saves it to your downloads; on Android you choose where it goes (Files, Drive, another app). Offline, only a file already on the device.' },
             { label: 'Category…', text: 'Only for the reader who added the book (and admins): file it elsewhere.' },
             { label: 'Delete book…', text: 'Only for the reader who added it (and admins): removes it for everyone.' },
           ]} />

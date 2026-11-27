@@ -11,7 +11,7 @@ import { api } from '@/services/api';
 import { getPref, setPref } from '@/services/prefs';
 import type { Book, BookFormat, FileRef } from '@/services/types';
 import { createSignal } from '@/utils/signal';
-import { nativeStore } from './native';
+import { copyToCache, nativeStore } from './native';
 import { webStore } from './web';
 
 export type FileKind = BookFormat | 'cover' | 'search';
@@ -125,6 +125,11 @@ export async function fileUrl(bookId: string, kind: FileKind): Promise<string> {
 
 export async function fileBlob(bookId: string, kind: FileKind): Promise<Blob> {
   return store.blob(fileName(bookId, kind));
+}
+
+/** Android: a copy of a book's file in the cache folder, for the share sheet; its uri */
+export async function shareableCopy(bookId: string, kind: FileKind, filename: string): Promise<string> {
+  return copyToCache(fileName(bookId, kind), filename);
 }
 
 /** Remove a book's files from the device (the cover stays: the library keeps showing it). */

@@ -9,15 +9,16 @@ import { BookCover } from '@/components/BookCover';
 import { BookCategoryDialog } from '@/components/categories';
 import { BookCollections } from '@/components/collections';
 import { useCoverUrl } from '@/hooks/useCoverUrl';
-import { formatLabel } from '@/reader/formats';
+import { FORMAT_PREFERENCE, formatLabel } from '@/reader/formats';
 import { readerPath } from '@/reader/jump';
 import { localPosition } from '@/reader/position';
 import { api } from '@/services/api';
 import type { CachedFile } from '@/services/bookCache';
+import { saveBookFile } from '@/services/download';
 import type { RatingSummary } from '@/services/community';
 import { languageName } from '@/services/languages';
 import { setOnMyShelf, setShelfStatus, type Collection, type ShelfEntry, type ShelfStatus } from '@/services/shelf';
-import type { Book } from '@/services/types';
+import type { Book, BookFormat } from '@/services/types';
 
 export interface IndexJob { book_id: string; status: 'queued' | 'running' | 'failed'; position?: number; error: string }
 
@@ -31,6 +32,15 @@ export function BookCard({ book, files, online, shelf, mine, collections, badge,
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
   const choose = (status: ShelfStatus) => { setMenu(null); void setShelfStatus(book.id, status); };
+  // Saving a copy of a file: its format and how much of it has come, while it downloads
+  const [saving, setSaving] = useState<{ kind: BookFormat; fraction: number } | null>(null);
+  const saveCopy = (kind: BookFormat) => {
+    setMenu(null);
+    setSaving({ kind, fraction: 0 });
+    saveBookFile(book, kind, (fraction) => setSaving({ kind, fraction }))
+      .catch((e) => window.alert(`Couldn't download the ${formatLabel(kind)} file: ${(e as Error).message}`))
+      .finally(() => setSaving(null));
+  };
   const navigate = useNavigate();
   const cover = useCoverUrl(book, files[`${book.id}/cover`], online);
   const [progress, setProgress] = useState(0);
@@ -79,6 +89,11 @@ export function BookCard({ book, files, online, shelf, mine, collections, badge,
             {job.status === 'queued' ? `Queued for search (${job.position})` : job.status === 'running' ? 'Making it searchable…' : 'Search index failed'}
           </Typography>
         )}
+        {saving && (
+          <Typography variant="caption" color="text.secondary" component="div">
+            Downloading {formatLabel(saving.kind)}… {saving.fraction > 0 ? `${Math.round(saving.fraction * 100)}%` : ''}
+          </Typography>
+        )}
         {!badge && shelf?.status === 'reading' && progress > 0 && (
           <Typography variant="caption" color="text.secondary" component="div">{Math.max(1, Math.round(progress * 100))}% read</Typography>
         )}
@@ -104,6 +119,12 @@ export function BookCard({ book, files, online, shelf, mine, collections, badge,
         {shelf?.status !== 'reading' && <MenuItem onClick={() => choose('reading')}>{shelf?.status === 'finished' ? 'Read again' : 'Add to Currently reading'}</MenuItem>}
         {shelf?.status !== 'finished' && <MenuItem onClick={() => choose('finished')}>Mark as finished</MenuItem>}
         {shelf && shelf.status !== 'removed' && <MenuItem onClick={() => choose('removed')}>Remove from my lists</MenuItem>}
+        {FORMAT_PREFERENCE.filter((kind) => book.formats[kind]).map((kind) => (
+          // Offline, only a file already on the device
+          <MenuItem key={kind} disabled={!!saving || (!online && !files[`${book.id}/${kind}`])} onClick={() => saveCopy(kind)}>
+            Download {formatLabel(kind)} file{kind === 'reflow' ? ' (.zip)' : ''}
+          </MenuItem>
+        ))}
         {canDelete && (
           <MenuItem disabled={!online} sx={{ color: 'error.main' }} onClick={() => {
             setMenu(null);

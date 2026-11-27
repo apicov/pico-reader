@@ -42,3 +42,10 @@ export const nativeStore: FileStore = {
     await Filesystem.deleteFile({ directory: Directory.Data, path: path(name) }).catch(() => undefined);
   },
 };
+
+/** A copy of a stored file in the cache folder, which Android's share sheet can read (the data folder it can't) */
+export async function copyToCache(name: string, filename: string): Promise<string> {
+  await Filesystem.deleteFile({ directory: Directory.Cache, path: filename }).catch(() => undefined);
+  const { uri } = await Filesystem.copy({ from: path(name), directory: Directory.Data, to: filename, toDirectory: Directory.Cache });
+  return uri;
+}
