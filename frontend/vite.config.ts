@@ -61,7 +61,8 @@ export default defineConfig({
     // web: the same dist/ is synced into the Android app, where a SW would pin stale builds.
     VitePWA({
       injectRegister: false,
-      registerType: 'autoUpdate',
+      // a new version waits for Reload (UpdateBanner): never switched under an open page
+      registerType: 'prompt',
       manifest: {
         name: 'Pico Reader',
         short_name: 'Reader',
@@ -113,6 +114,8 @@ export default defineConfig({
   // Syntax down-levelled for older Android WebViews; runtime methods come from core-js (polyfills.ts)
   build: { target: 'es2017' },
   test: {
+    // the PWA plugin's module exists only in the real build
+    alias: [{ find: /^virtual:pwa-register$/, replacement: path.resolve(__dirname, 'src/test/pwaRegisterStub.ts') }],
     environment: 'jsdom',
     globals: true,
     setupFiles: ['src/test/setup.ts'],

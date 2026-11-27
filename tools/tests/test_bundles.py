@@ -5,6 +5,7 @@ import zipfile
 import pytest
 
 from readertool import markdown, quarto
+from readertool.client import ToolError
 
 
 def test_quarto_chapter_order_with_parts_and_appendices():
@@ -37,6 +38,15 @@ def test_markdown_without_headings_is_split_into_parts(monkeypatch):
     html = "".join(f"<p>Absatz {i} mit Text</p>" for i in range(6))
     parts = markdown.split_chapters(html, "Buch")
     assert len(parts) > 1 and parts[0][0].startswith("Buch (1/")
+
+
+@pytest.mark.skipif(not (shutil.which("pandoc") or shutil.which("quarto")), reason="needs pandoc")
+def test_markdown_bundle_refuses_a_file_without_text(tmp_path):
+    md = tmp_path / "empty.md"
+    md.write_text("\n\n", encoding="utf-8")
+    with pytest.raises(ToolError, match="No text"):
+        markdown.build_bundle(md, tmp_path / "b.zip", "Leer", "A", "de")
+    assert not (tmp_path / "b.zip").exists()
 
 
 @pytest.mark.skipif(not (shutil.which("pandoc") or shutil.which("quarto")), reason="needs pandoc")

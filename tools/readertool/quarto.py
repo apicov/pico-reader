@@ -126,6 +126,8 @@ def build_bundle(source: Path, out_zip: Path, language: str) -> dict:
             fragment, title, used = _chapter(page.read_text(encoding="utf-8"), html_path)
             chapters.append({"file": html_path, "title": title, "part": entry["part"], "html": fragment})
             assets |= used
+        if not chapters:
+            raise ToolError(f"{source}/_quarto.yml lists no chapters")
         with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
             meta = {"format": 1, "title": book.get("title", ""), "subtitle": book.get("subtitle", ""),
                     "author": book.get("author", ""), "language": language,

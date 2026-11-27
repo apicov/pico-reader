@@ -24,6 +24,11 @@ describe('resolvePath', () => {
 });
 
 describe('ReflowBundle', () => {
+  it('refuses a book without chapters', async () => {
+    await expect(ReflowBundle.open(bundleBlob({ 'book.json': JSON.stringify({ ...META, chapters: [] }) })))
+      .rejects.toThrow('This book has no text');
+  });
+
   it('reads book.json and keeps umlauts intact', async () => {
     const b = await ReflowBundle.open(bundleBlob({ 'book.json': JSON.stringify(META), 'index.html': '<p>Größe</p>' }));
     expect(b.meta.title).toBe('Der Prozess');

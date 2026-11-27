@@ -86,6 +86,11 @@ describe('markdown → reflow', () => {
     expect(files['_page_7_Figure_1.jpeg']).toBeUndefined(); // not used by the text
   });
 
+  it('refuses a file without text', async () => {
+    await expect(buildReflowBundle('\n\n', new Map(), { title: 'Leer', author: '', language: 'de' }))
+      .rejects.toThrow('No text in this Markdown file');
+  });
+
   it('packs the HTML files of interactive figures and reports missing ones', async () => {
     const md = '# Eins\n\nText.\n\n<figure class="widget" data-src="widgets/gen.html" data-height="420">\n'
       + '<figcaption>Heat creating pairs</figcaption>\n</figure>\n\n'

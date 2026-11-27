@@ -46,6 +46,8 @@ export class ReflowBundle {
     const raw = files['book.json'];
     if (!raw) throw new Error('Not a reflow book (no book.json)');
     this.meta = JSON.parse(this.decoder.decode(raw)) as ReflowMeta;
+    // a book made from an empty file (an upload once got through): say so, rather than a reader with nothing to show
+    if (!this.meta.chapters?.length) throw new Error('This book has no text: its file has no chapters. Replace it with one that has.');
   }
 
   static async open(blob: Blob): Promise<ReflowBundle> {

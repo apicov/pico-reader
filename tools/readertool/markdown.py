@@ -76,6 +76,8 @@ def widget_sources(html: str) -> list[str]:
 def build_bundle(md_file: Path, out_zip: Path, title: str, author: str, language: str) -> dict:
     html = to_html(md_file)
     chapters = split_chapters(html, title)
+    if not chapters:
+        raise ToolError(f"No text in {md_file}")
     images, widgets = set(), set()
     for src in re.findall(r'<img[^>]+src="([^"]+)"', html):
         if not src.startswith(("data:", "http:", "https:", "//")):

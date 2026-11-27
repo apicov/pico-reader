@@ -192,6 +192,7 @@ export async function buildReflowBundle(md: string, images: Map<string, Blob>, m
   Promise<{ zip: Blob; chapters: number; images: number; widgets: number; missing: string[] }> {
   const html = markdownToHtml(cleanMarker(md));
   const chapters = splitChapters(html, meta.title);
+  if (!chapters.length) throw new Error('No text in this Markdown file');
   const file = (i: number) => `ch${String(i).padStart(3, '0')}.html`;
   const files: Record<string, Uint8Array> = {
     'book.json': strToU8(JSON.stringify({ format: 1, ...meta,

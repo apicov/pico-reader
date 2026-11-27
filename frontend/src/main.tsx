@@ -5,15 +5,14 @@ import { Capacitor } from '@capacitor/core';
 import { App as NativeApp } from '@capacitor/app';
 import './theme/fonts';
 import App from './App';
+import { installAppUpdates, installChunkErrorReload } from './services/appUpdate';
 
 // Web-only: offline app shell + ask the browser not to evict downloaded books and dictionaries.
 // The Android app has neither problem, and a SW in its WebView would pin stale builds.
 if (!Capacitor.isNativePlatform()) {
-  if (import.meta.env.PROD) {
-    import('virtual:pwa-register')
-      .then(({ registerSW }) => registerSW({ immediate: true }))
-      .catch(() => { /* offline shell is best-effort */ });
-  }
+  // a new version waits for Reload (UpdateBanner)
+  if (import.meta.env.PROD) installAppUpdates();
+  installChunkErrorReload();
   void navigator.storage?.persist?.().catch(() => false);
 } else {
   // Android back button: back through the app's pages (hash routes), leave the app from the library

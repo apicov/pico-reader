@@ -6,6 +6,7 @@ import { syncWorkspaces } from '@/services/workspaces';
 import { subscribeOnline } from '@/services/connectivity';
 import { Box, CircularProgress, CssBaseline, ThemeProvider } from '@mui/material';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import { AppShell } from '@/components/AppShell';
 import { ReaderHost } from '@/components/ReaderHost';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
@@ -119,6 +120,8 @@ function Themed() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <NightFilter on={settings.theme === 'night'} dim={settings.nightDim} />
+      {/* the web app's: the Android app has no service worker */}
+      <UpdateBanner />
       <AuthProvider>
         {/* Hash routes: work from the Android app's file origin and need no server rewrites */}
         <HashRouter>
