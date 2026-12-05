@@ -37,7 +37,7 @@ export function ReadingSettings({ anchor, onClose }: { anchor: HTMLElement | nul
         {settings.theme === 'night' && <NightDim />}
         <Box>
           <Typography variant="caption" color="text.secondary">Text size</Typography>
-          <Slider size="small" min={0.8} max={2.4} step={0.05} value={settings.fontScale}
+          <Slider size="small" min={0.8} max={3.2} step={0.05} value={settings.fontScale}
             onChange={(_, v) => update({ fontScale: v as number })} />
         </Box>
         <Box>
